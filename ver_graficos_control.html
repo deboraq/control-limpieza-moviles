@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Panel — Control limpieza móviles</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #e2e8f0;
+      --shell: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --success: #16a34a;
+      --warn: #ca8a04;
+      --danger: #dc2626;
+      --radius: 14px;
+      --shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(145deg, #cbd5e1 0%, var(--bg) 45%, #f1f5f9 100%);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .viewport {
+      min-height: 100vh;
+      padding: 1rem;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1180px;
+      background: var(--shell);
+      border-radius: calc(var(--radius) + 4px);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .app-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.15rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #fafbfc 0%, #fff 100%);
+    }
+    .brand {
+      display: flex;
+      gap: 0.85rem;
+      align-items: center;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 0.15rem 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: #f8fafc; }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .file-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-width: 220px;
+      text-align: right;
+      word-break: break-all;
+    }
+    .file-meta strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.85rem;
+      margin-bottom: 0.1rem;
+    }
+
+    .app-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .drop-zone {
+      margin: 1.1rem 1.35rem 0;
+      padding: 1.5rem 1.25rem;
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius);
+      background: #f8fafc;
+      text-align: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .drop-zone p {
+      margin: 0 0 0.65rem;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .drop-zone .hint {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    #fx { display: none; }
+
+    .tabs-wrap {
+      padding: 0.85rem 1.35rem 0;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+    .tab {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px 10px 0 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .tab:hover { color: var(--text); background: #f8fafc; }
+    .tab[aria-selected="true"] {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: #f8fafc;
+    }
+    .hidden { display: none !important; }
+
+    .panels {
+      flex: 1;
+      overflow: auto;
+      padding: 1rem 1.35rem 1.25rem;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .alert {
+      margin: 0 1.35rem 0.75rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .alert.hidden { display: none; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+    }
+    .kpi small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi span {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .grid-charts {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 880px) {
+      .grid-charts { grid-template-columns: 1.25fr 1fr; }
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.05rem;
+    }
+    .card h2 {
+      margin: 0 0 0.65rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    canvas { max-height: 300px; }
+
+    .toolbar-table {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.65rem;
+    }
+    .toolbar-table input {
+      flex: 1;
+      min-width: 180px;
+      padding: 0.5rem 0.65rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .btn-sm {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.82rem;
+    }
+    .filt-panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.75rem;
+      background: #fafbfc;
+    }
+    .filt-panel > strong {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.55rem;
+    }
+    .filt-grid {
+      display: grid;
+      gap: 0.65rem 1rem;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 720px) {
+      .filt-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .filt-field label,
+    .filt-field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    .filt-dd {
+      position: relative;
+      width: 100%;
+    }
+    .filt-dd-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .filt-dd-toggle:hover {
+      border-color: #cbd5e1;
+      background: #fafbff;
+    }
+    .filt-dd.is-open .filt-dd-toggle {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .filt-dd-chev {
+      flex-shrink: 0;
+      font-size: 0.55rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+    .filt-dd.is-open .filt-dd-chev {
+      transform: rotate(180deg);
+    }
+    .filt-dd-summary {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .filt-dd-panel {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 80;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 16px 48px rgba(15, 23, 42, 0.14);
+      overflow: hidden;
+    }
+    .filt-dd.is-open .filt-dd-panel {
+      display: flex;
+    }
+    .filt-dd-actions {
+      display: flex;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+      padding: 0.45rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    }
+    .filt-dd-link {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.25rem 0.45rem;
+      border-radius: 6px;
+    }
+    .filt-dd-link:hover {
+      background: rgba(37, 99, 235, 0.08);
+    }
+    .filt-dd-list {
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 0.35rem;
+    }
+    .filt-dd-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.45rem 0.6rem 0.45rem 0.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      color: var(--text);
+      margin-bottom: 1px;
+    }
+    .filt-dd-item:hover {
+      background: #f1f5f9;
+    }
+    .filt-dd-item input[type="checkbox"] {
+      width: 1.05rem;
+      height: 1.05rem;
+      margin: 0 0.15rem 0 0;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .filt-dd-item span {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.35;
+      padding-left: 0.15rem;
+    }
+    .filt-field .hint {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 0.2rem;
+    }
+    .filt-dinam-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+    .filt-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr auto;
+      gap: 0.4rem;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+    @media (max-width: 640px) {
+      .filt-row { grid-template-columns: 1fr 1fr; }
+      .filt-row .filt-val { grid-column: 1 / -1; }
+    }
+    .filt-row select,
+    .filt-row input {
+      padding: 0.4rem 0.45rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .btn-icon {
+      cursor: pointer;
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+    .btn-icon:hover { background: #fecaca; }
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.65rem;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: min(420px, 55vh);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 0.45rem 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      color: var(--muted);
+      font-weight: 600;
+      z-index: 1;
+    }
+    tr:hover td { background: #fafafa; }
+
+    .help {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .help ol {
+      margin: 0.5rem 0 0;
+      padding-left: 1.2rem;
+    }
+    .help code {
+      background: #f1f5f9;
+      padding: 0.12rem 0.35rem;
+      border-radius: 6px;
+      font-size: 0.82em;
+      color: var(--text);
+    }
+    .leyenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      margin-top: 0.75rem;
+    }
+    .leyenda span {
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .app-footer {
+      padding: 0.65rem 1.35rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: #fafbfc;
+    }
+
+    .empty-hint {
+      text-align: center;
+      padding: 1.25rem 0.5rem 0.25rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .kpi-btn {
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      width: 100%;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .kpi-btn:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+    .kpi-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .kpi-btn small { pointer-events: none; }
+    .kpi-btn span { pointer-events: none; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-dialog {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: 0 25px 80px rgba(15, 23, 42, 0.25);
+      width: 100%;
+      max-width: 640px;
+      max-height: min(88vh, 720px);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+    }
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+    }
+    .modal-x {
+      cursor: pointer;
+      border: none;
+      background: #f1f5f9;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 8px;
+      font-size: 1.25rem;
+      line-height: 1;
+      color: var(--muted);
+    }
+    .modal-x:hover { background: #e2e8f0; color: var(--text); }
+    .modal-meta {
+      margin: 0 0 0.65rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .modal-body {
+      padding: 0.75rem 1.1rem 1.1rem;
+      overflow: auto;
+      flex: 1;
+      min-height: 0;
+    }
+    .modal-table-wrap {
+      overflow: auto;
+      max-height: min(52vh, 480px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .modal-table-wrap table { font-size: 0.82rem; }
+    .modal-table-wrap th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="app" id="app">
+      <header class="app-top">
+        <div class="brand">
+          <div class="brand-icon">CL</div>
+          <div>
+            <h1>Control de limpieza — móviles</h1>
+            <p>Una solapa por cada día de control; los gráficos usan esa fecha. Carga el Excel y revisa resumen, gráficos y tabla.</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn btn-primary" id="btnPick">Seleccionar Excel</button>
+          <button type="button" class="btn btn-ghost" id="btnClear" disabled>Vaciar</button>
+          <div class="file-meta" id="fileMeta">
+            <strong>Sin archivo</strong>
+            Archivo .xlsx del control
+          </div>
+        </div>
+      </header>
+
+      <div class="app-body">
+        <div class="drop-zone" id="dropZone" aria-label="Zona para soltar el archivo Excel">
+          <p><strong>Suelta aquí</strong> el Excel o usa el botón de arriba.</p>
+          <p class="hint">Cada solapa es un día de control; el nombre de la solapa es la fecha de ese control. La tabla debe tener las columnas FECHA, MOVIL y ESTADO (L / S / MS).</p>
+        </div>
+        <div class="alert hidden" id="err" role="alert"></div>
+
+        <div class="tabs-wrap" id="tabsWrap">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab" role="tab" id="tabResumen" aria-selected="true">Resumen</button>
+            <button type="button" class="tab" role="tab" id="tabTabla" aria-selected="false">Tabla</button>
+            <button type="button" class="tab" role="tab" id="tabAyuda" aria-selected="false">Ayuda</button>
+          </div>
+        </div>
+
+        <div class="panels">
+          <div class="panel active" id="panelResumen" role="tabpanel">
+            <div class="empty-hint" id="emptyResumen">Carga un archivo para ver indicadores y gráficos.</div>
+            <div id="blockResumen" class="hidden">
+              <div class="kpis" id="kpis"></div>
+              <div class="grid-charts">
+                <div class="card">
+                  <h2>Por fecha de control</h2>
+                  <canvas id="chartFechas" aria-label="Gráfico de barras por fecha"></canvas>
+                </div>
+                <div class="card">
+                  <h2>Distribución total</h2>
+                  <canvas id="chartPie" aria-label="Gráfico circular de totales"></canvas>
+                </div>
+              </div>
+              <div class="export-bar" style="margin-top:0.75rem;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnExportPdfResumen">PDF resumen (con gráficos)</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnExportXlsxResumen">Excel resumen (tablas)</button>
+                <span class="hint">El PDF incluye los dos gráficos como imagen y una tabla de cantidades; el Excel lleva hojas «Totales» y «Por_fecha».</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" id="panelTabla" role="tabpanel">
+            <div class="empty-hint" id="emptyTabla">Carga un archivo para ver el listado.</div>
+            <div id="blockTabla" class="hidden">
+              <div class="export-bar">
+                <button type="button" class="btn btn-primary btn-sm" id="btnExportXlsx">Excel solo tabla</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnExportXlsxCompleto">Excel tabla + resumen</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnExportPdf">PDF solo tabla</button>
+              </div>
+              <div class="filt-panel">
+                <strong>Filtros</strong>
+                <div class="filt-grid" id="filtGridCheckboxes">
+                  <div class="filt-field">
+                    <span class="filt-field-label" id="lblFechas">Fecha(s) de control</span>
+                    <div class="filt-dd" id="filtDdFechas">
+                      <button type="button" class="filt-dd-toggle" id="filtToggleFechas" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="lblFechas filtSummaryFechas">
+                        <span class="filt-dd-summary" id="filtSummaryFechas">Todas las fechas</span>
+                        <span class="filt-dd-chev" aria-hidden="true">▼</span>
+                      </button>
+                      <div class="filt-dd-panel" id="filtPanelFechas" role="listbox" aria-label="Opciones de fecha">
+                        <div class="filt-dd-actions">
+                          <button type="button" class="filt-dd-link" data-filt-check="all" data-list="filtListFechas">Marcar todas</button>
+                          <button type="button" class="filt-dd-link" data-filt-check="none" data-list="filtListFechas">Quitar marca</button>
+                        </div>
+                        <div class="filt-dd-list" id="filtListFechas"></div>
+                      </div>
+                    </div>
+                    <p class="hint" id="hintFechas">Sin marcar o todas marcadas = no filtra por fecha.</p>
+                  </div>
+                  <div class="filt-field">
+                    <span class="filt-field-label" id="lblHojas">Hoja / solapa</span>
+                    <div class="filt-dd" id="filtDdHojas">
+                      <button type="button" class="filt-dd-toggle" id="filtToggleHojas" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="lblHojas filtSummaryHojas">
+                        <span class="filt-dd-summary" id="filtSummaryHojas">Todas las hojas</span>
+                        <span class="filt-dd-chev" aria-hidden="true">▼</span>
+                      </button>
+                      <div class="filt-dd-panel" id="filtPanelHojas" role="listbox" aria-label="Opciones de hoja">
+                        <div class="filt-dd-actions">
+                          <button type="button" class="filt-dd-link" data-filt-check="all" data-list="filtListHojas">Marcar todas</button>
+                          <button type="button" class="filt-dd-link" data-filt-check="none" data-list="filtListHojas">Quitar marca</button>
+                        </div>
+                        <div class="filt-dd-list" id="filtListHojas"></div>
+                      </div>
+                    </div>
+                    <p class="hint" id="hintHojas">Sin marcar o todas = todas las solapas.</p>
+                  </div>
+                  <div class="filt-field">
+                    <span class="filt-field-label" id="lblEstados">Estado</span>
+                    <div class="filt-dd" id="filtDdEstados">
+                      <button type="button" class="filt-dd-toggle" id="filtToggleEstados" aria-expanded="false" aria-haspopup="listbox" aria-labelledby="lblEstados filtSummaryEstados">
+                        <span class="filt-dd-summary" id="filtSummaryEstados">Todos los estados</span>
+                        <span class="filt-dd-chev" aria-hidden="true">▼</span>
+                      </button>
+                      <div class="filt-dd-panel" id="filtPanelEstados" role="listbox" aria-label="Opciones de estado">
+                        <div class="filt-dd-actions">
+                          <button type="button" class="filt-dd-link" data-filt-check="all" data-list="filtListEstados">Marcar todas</button>
+                          <button type="button" class="filt-dd-link" data-filt-check="none" data-list="filtListEstados">Quitar marca</button>
+                        </div>
+                        <div class="filt-dd-list" id="filtListEstados"></div>
+                      </div>
+                    </div>
+                    <p class="hint" id="hintEst">Sin marcar o todas = todos los estados.</p>
+                  </div>
+                </div>
+                <div class="filt-dinam-head">
+                  <span style="font-size:0.82rem;font-weight:600;color:var(--muted);">Condiciones extra</span>
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnAddFiltro">+ Añadir condición</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btnResetFiltros">Limpiar filtros</button>
+                  </div>
+                </div>
+                <div id="filtrosDinamicos" aria-live="polite"></div>
+              </div>
+              <div class="toolbar-table">
+                <input type="search" id="filtroTabla" placeholder="Buscar texto (móvil, estado, hoja…)" autocomplete="off" spellcheck="false" />
+                <span class="hint" id="tablaCount"></span>
+              </div>
+              <div class="table-wrap">
+                <table id="tbl">
+                  <thead>
+                    <tr><th>Fecha</th><th>Móvil</th><th>Estado</th><th>Hoja</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" id="panelAyuda" role="tabpanel">
+            <div class="card help">
+              <h2 style="margin-top:0;">Cómo usar este panel</h2>
+              <ol>
+                <li>Guarda el libro como <code>.xlsx</code>. Cada <strong>solapa de abajo</strong> es un día en el que se hizo el control (van agregando hojas nuevas).</li>
+                <li>En cada hoja, la <strong>fecha del control</strong> es la misma que indica el nombre de la solapa (p. ej. <code>13 ABRIL</code> o <code>13-ABRIL</code>). La columna <strong>MOVIL</strong> es el identificador y <strong>ESTADO</strong> es L, S o MS según la leyenda.</li>
+                <li>Pulsa <strong>Seleccionar Excel</strong> o arrastra el archivo. En <strong>Tabla</strong>, los filtros de fecha, solapa y estado son <strong>desplegables con casillas</strong>; puedes añadir condiciones extra y usar el buscador de texto.</li>
+                <li>En <strong>Resumen</strong>: <strong>PDF resumen (con gráficos)</strong> incluye los dos gráficos como imagen y la tabla de cantidades por fecha. <strong>Excel resumen</strong> solo lleva las hojas de totales y por fecha (sin dibujos).</li>
+                <li>En <strong>Tabla</strong>: <strong>Excel solo tabla / PDF solo tabla</strong> usan los filtros. <strong>Excel tabla + resumen</strong> añade las mismas hojas de resumen además del detalle filtrado.</li>
+                <li>Si cambias datos, vuelve a cargar el archivo o usa <strong>Vaciar</strong> y elígelo otra vez.</li>
+                <li>Puedes <strong>pulsar</strong> un trozo del gráfico, un color de la leyenda o los números del resumen para ver en una ventana los móviles que corresponden.</li>
+              </ol>
+              <p style="margin-bottom:0.35rem;"><strong>Leyenda de estados</strong></p>
+              <div class="leyenda">
+                <span><i class="dot" style="background:#22c55e"></i> L — Limpio</span>
+                <span><i class="dot" style="background:#eab308"></i> S — Sucio</span>
+                <span><i class="dot" style="background:#ef4444"></i> MS — Muy sucio</span>
+                <span><i class="dot" style="background:#a855f7"></i> Playa Olmos / otros</span>
+              </div>
+              <p class="hint" style="margin-top:1rem;">La primera vez puede hacer falta internet para cargar las librerías del navegador.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="app-footer">
+        Archivo local: no se sube a ningún servidor; todo se procesa en tu equipo.
+      </footer>
+    </div>
+  </div>
+
+  <div id="modalOverlay" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button type="button" class="modal-x" id="modalClose" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-meta" id="modalMeta"></p>
+        <div class="modal-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Móvil</th><th>Estado</th><th>Hoja</th></tr>
+            </thead>
+            <tbody id="modalTblBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+
+  <script>
+    const colores = ["#22c55e", "#eab308", "#ef4444", "#a855f7", "#64748b", "#06b6d4", "#f97316"];
+
+    function esFilaNota(movil) {
+      if (movil == null || movil === "") return false;
+      return String(movil).trim().toUpperCase().startsWith("NOTA");
+    }
+    function celdaVacia(v) {
+      return v == null || v === "" || (typeof v === "number" && isNaN(v));
+    }
+    function fechaACadena(val) {
+      if (val == null || val === "") return null;
+      if (val instanceof Date && !isNaN(val)) {
+        const y = val.getFullYear();
+        const m = String(val.getMonth() + 1).padStart(2, "0");
+        const d = String(val.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+      }
+      if (typeof val === "number" && typeof XLSX !== "undefined" && XLSX.SSF) {
+        const p = XLSX.SSF.parse_date_code(val);
+        if (p && p.y) {
+          const m = String(p.m).padStart(2, "0");
+          const d = String(p.d).padStart(2, "0");
+          return p.y + "-" + m + "-" + d;
+        }
+      }
+      const s = String(val).trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return m[1] + "-" + m[2] + "-" + m[3];
+      const dtry = new Date(s);
+      if (!isNaN(dtry.getTime())) return dtry.toISOString().slice(0, 10);
+      return null;
+    }
+    function normalizarEstado(est) {
+      const e = String(est == null ? "" : est).trim().toUpperCase();
+      if (e === "L" || e === "S" || e === "MS") return e;
+      if (e.includes("PLAYA") || e.includes("OLMOS")) return "PLAYA OLMOS";
+      if (!e) return "SIN DATO";
+      return e;
+    }
+    function etiquetaEstado(codigo) {
+      const m = { L: "Limpio", S: "Sucio", MS: "Muy sucio", "PLAYA OLMOS": "Playa Olmos", "SIN DATO": "Sin dato" };
+      return m[codigo] || codigo;
+    }
+
+    function normKey(s) {
+      return String(s || "")
+        .trim()
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function mesDesdeToken(tok) {
+      const t = normKey(tok).replace(/[^A-Z]/g, "");
+      const largos = {
+        ENERO: 1, FEBRERO: 2, MARZO: 3, ABRIL: 4, MAYO: 5, JUNIO: 6,
+        JULIO: 7, AGOSTO: 8, SEPTIEMBRE: 9, OCTUBRE: 10, NOVIEMBRE: 11, DICIEMBRE: 12,
+      };
+      if (largos[t]) return largos[t];
+      const p3 = t.slice(0, 3);
+      const abr = { ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12 };
+      if (abr[p3]) return abr[p3];
+      for (const k of Object.keys(largos)) {
+        if (t.length >= 4 && normKey(k).slice(0, 4) === t.slice(0, 4)) return largos[k];
+      }
+      return null;
+    }
+
+    function fechaDesdeSolapa(nombreHoja, anio) {
+      const m = String(nombreHoja || "").match(/(\d{1,2})[\s.\-_]+([A-Za-zÁÉÍÓÚÑáéíóúñ]+)/);
+      if (!m) return null;
+      const dia = parseInt(m[1], 10);
+      const mes = mesDesdeToken(m[2]);
+      const y = anio || new Date().getFullYear();
+      if (!mes || dia < 1 || dia > 31) return null;
+      const d = new Date(y, mes - 1, dia);
+      if (d.getFullYear() !== y || d.getMonth() !== mes - 1 || d.getDate() !== dia) return null;
+      const pad = (n) => String(n).padStart(2, "0");
+      return y + "-" + pad(mes) + "-" + pad(dia);
+    }
+
+    function inferirAnioDesdeColumnaFecha(rows, colFecha, startRow) {
+      let y = new Date().getFullYear();
+      if (colFecha == null || colFecha < 0) return y;
+      for (let i = startRow; i < Math.min(rows.length, startRow + 50); i++) {
+        const fs = fechaACadena((rows[i] || [])[colFecha]);
+        const m = fs && fs.match(/^(\d{4})-/);
+        if (m) {
+          const yy = parseInt(m[1], 10);
+          if (!isNaN(yy) && yy >= 2000 && yy <= 2100) return yy;
+        }
+      }
+      return y;
+    }
+
+    function primeraFechaColumna(rows, colFecha, startRow) {
+      if (colFecha == null || colFecha < 0) return null;
+      for (let i = startRow; i < Math.min(rows.length, startRow + 50); i++) {
+        const fs = fechaACadena((rows[i] || [])[colFecha]);
+        if (fs) return fs;
+      }
+      return null;
+    }
+
+    function detectarEncabezado(rows) {
+      const max = Math.min(rows.length, 35);
+      for (let i = 0; i < max; i++) {
+        const r = rows[i] || [];
+        let idxFecha = -1;
+        let idxMovil = -1;
+        let idxEstado = -1;
+        for (let c = 0; c < r.length; c++) {
+          const n = normKey(r[c] == null ? "" : String(r[c]));
+          if (n === "FECHA") idxFecha = c;
+          else if (n === "MOVIL") idxMovil = c;
+          else if (n === "ESTADO") idxEstado = c;
+        }
+        if (idxMovil >= 0 && idxEstado >= 0) {
+          return { headerRow: i, idxFecha, idxMovil, idxEstado };
+        }
+      }
+      return null;
+    }
+
+    /** Cada solapa = un día de control; la fecha del informe sale del nombre de la hoja. */
+    function parseHoja(rows, nombreHoja) {
+      const meta = detectarEncabezado(rows);
+      if (!meta) return [];
+      const start = meta.headerRow + 1;
+      const anio = inferirAnioDesdeColumnaFecha(rows, meta.idxFecha, start);
+      let fechaControl = fechaDesdeSolapa(nombreHoja, anio);
+      if (!fechaControl) fechaControl = primeraFechaColumna(rows, meta.idxFecha, start);
+
+      const filas = [];
+      for (let i = start; i < rows.length; i++) {
+        const r = rows[i] || [];
+        const movil = r[meta.idxMovil];
+        const estado = r[meta.idxEstado];
+        if (esFilaNota(movil)) break;
+        if (celdaVacia(movil)) continue;
+        const movilStr = String(movil).trim();
+        if (!movilStr) continue;
+        const est = celdaVacia(estado) ? "" : String(estado).trim();
+        filas.push({ fecha: fechaControl, movil: movilStr, estado: est, hoja: nombreHoja });
+      }
+      return filas;
+    }
+    function agregarPorFecha(registros) {
+      const porFecha = {};
+      for (const row of registros) {
+        const f = row.fecha || "sin_fecha";
+        const cat = normalizarEstado(row.estado);
+        if (!porFecha[f]) porFecha[f] = {};
+        porFecha[f][cat] = (porFecha[f][cat] || 0) + 1;
+      }
+      return porFecha;
+    }
+    function totalesGlobales(registros) {
+      const t = {};
+      for (const row of registros) {
+        const cat = normalizarEstado(row.estado);
+        t[cat] = (t[cat] || 0) + 1;
+      }
+      return t;
+    }
+
+    let chartBar = null;
+    let chartPie = null;
+    let datosActuales = [];
+    let ultimoRenderMeta = { categorias: [], fechasOrden: [] };
+
+    function destruirGraficos() {
+      if (chartBar) { chartBar.destroy(); chartBar = null; }
+      if (chartPie) { chartPie.destroy(); chartPie = null; }
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /** Normaliza guiones raros del Excel, espacios y mayúsculas para buscar bien por móvil. */
+    function normalizarBusqueda(s) {
+      return String(s || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\u2010-\u2015\u2212\u00ad]/g, "-")
+        .replace(/\s+/g, " ");
+    }
+
+    function filaCoincideBusqueda(r, qRaw) {
+      const q = normalizarBusqueda(qRaw);
+      if (!q) return true;
+      const movil = normalizarBusqueda(r.movil);
+      const estado = normalizarBusqueda(r.estado);
+      const hoja = normalizarBusqueda(r.hoja);
+      const fecha = normalizarBusqueda(r.fecha || "");
+      const linea = fecha + " " + movil + " " + estado + " " + hoja;
+      if (linea.includes(q)) return true;
+      const qSin = q.replace(/-/g, "").replace(/\s/g, "");
+      const movilSin = movil.replace(/-/g, "").replace(/\s/g, "");
+      if (qSin.length >= 1 && movilSin.includes(qSin)) return true;
+      const tokens = q.split(" ").filter(Boolean);
+      if (tokens.length > 1) {
+        return tokens.every((t) => linea.includes(t) || movil.includes(t.replace(/-/g, "")));
+      }
+      return false;
+    }
+
+    function uniqSorted(arr) {
+      return Array.from(new Set(arr.filter(Boolean))).sort();
+    }
+
+    /** Sin marcar o todas marcadas = no aplicar filtro en esa dimensión. */
+    function leerValoresFiltroCheckboxList(listId) {
+      const el = document.getElementById(listId);
+      if (!el) return [];
+      const boxes = el.querySelectorAll('input[type="checkbox"]');
+      const n = boxes.length;
+      if (n === 0) return [];
+      const vals = Array.from(boxes)
+        .filter(function (b) { return b.checked; })
+        .map(function (b) { return b.value; });
+      if (vals.length === 0 || vals.length === n) return [];
+      return vals;
+    }
+
+    function contarChecksLista(listId) {
+      const el = document.getElementById(listId);
+      if (!el) return { total: 0, checked: 0 };
+      const boxes = el.querySelectorAll('input[type="checkbox"]');
+      const total = boxes.length;
+      const checked = Array.from(boxes).filter(function (b) { return b.checked; }).length;
+      return { total: total, checked: checked };
+    }
+
+    function actualizarTextosResumenFiltros() {
+      const f = contarChecksLista("filtListFechas");
+      document.getElementById("filtSummaryFechas").textContent =
+        f.total === 0 || f.checked === 0 || f.checked === f.total
+          ? "Todas las fechas"
+          : f.checked === 1 ? "1 fecha seleccionada" : f.checked + " fechas seleccionadas";
+      const h = contarChecksLista("filtListHojas");
+      document.getElementById("filtSummaryHojas").textContent =
+        h.total === 0 || h.checked === 0 || h.checked === h.total
+          ? "Todas las hojas"
+          : h.checked === 1 ? "1 hoja seleccionada" : h.checked + " hojas seleccionadas";
+      const e = contarChecksLista("filtListEstados");
+      document.getElementById("filtSummaryEstados").textContent =
+        e.total === 0 || e.checked === 0 || e.checked === e.total
+          ? "Todos los estados"
+          : e.checked === 1 ? "1 estado seleccionado" : e.checked + " estados seleccionados";
+    }
+
+    function filaPasaFiltrosEstructura(r) {
+      const fechas = leerValoresFiltroCheckboxList("filtListFechas");
+      if (fechas.length && fechas.indexOf(r.fecha || "") < 0) return false;
+      const hojas = leerValoresFiltroCheckboxList("filtListHojas");
+      if (hojas.length && hojas.indexOf(r.hoja) < 0) return false;
+      const ests = leerValoresFiltroCheckboxList("filtListEstados");
+      if (ests.length && ests.indexOf(normalizarEstado(r.estado)) < 0) return false;
+      return true;
+    }
+
+    function valorColumnaRegistro(r, col) {
+      if (col === "fecha") return r.fecha || "";
+      if (col === "movil") return String(r.movil == null ? "" : r.movil);
+      if (col === "estado") return String(r.estado == null ? "" : r.estado);
+      if (col === "hoja") return String(r.hoja == null ? "" : r.hoja);
+      return "";
+    }
+
+    function leerReglasDinamicas() {
+      const rules = [];
+      document.querySelectorAll("#filtrosDinamicos .filt-row").forEach(function (row) {
+        const col = row.querySelector(".filt-col");
+        const op = row.querySelector(".filt-op");
+        const val = row.querySelector(".filt-val");
+        if (!col || !op || !val) return;
+        const v = String(val.value || "").trim();
+        if (!v) return;
+        rules.push({ col: col.value, op: op.value, val: v });
+      });
+      return rules;
+    }
+
+    function filaPasaReglasDinamicas(r, rules) {
+      for (let i = 0; i < rules.length; i++) {
+        const rule = rules[i];
+        const raw = valorColumnaRegistro(r, rule.col);
+        const nv = normalizarBusqueda(rule.val);
+        if (rule.op === "contiene") {
+          if (!normalizarBusqueda(raw).includes(nv)) return false;
+        } else if (rule.op === "igual") {
+          if (rule.col === "fecha") {
+            if ((r.fecha || "") !== String(rule.val).trim()) return false;
+          } else if (rule.col === "estado") {
+            if (normalizarEstado(raw) !== normalizarEstado(rule.val)) return false;
+          } else if (normalizarBusqueda(raw) !== nv) return false;
+        } else if (rule.op === "distinto") {
+          if (rule.col === "fecha") {
+            if ((r.fecha || "") === String(rule.val).trim()) return false;
+          } else if (rule.col === "estado") {
+            if (normalizarEstado(raw) === normalizarEstado(rule.val)) return false;
+          } else if (normalizarBusqueda(raw) === nv) return false;
+        }
+      }
+      return true;
+    }
+
+    function obtenerFilasFiltradas() {
+      const lista = datosActuales || [];
+      const txt = document.getElementById("filtroTabla").value;
+      const rules = leerReglasDinamicas();
+      return lista.filter(function (r) {
+        if (!filaCoincideBusqueda(r, txt)) return false;
+        if (!filaPasaFiltrosEstructura(r)) return false;
+        if (!filaPasaReglasDinamicas(r, rules)) return false;
+        return true;
+      });
+    }
+
+    function poblarSelectoresFiltro(registros) {
+      function llenarChecks(listId, values, etiquetaValor) {
+        const list = document.getElementById(listId);
+        list.innerHTML = "";
+        values.forEach(function (v) {
+          const lab = document.createElement("label");
+          lab.className = "filt-dd-item";
+          const inp = document.createElement("input");
+          inp.type = "checkbox";
+          inp.value = v;
+          const span = document.createElement("span");
+          span.textContent = etiquetaValor ? etiquetaValor(v) : v;
+          lab.appendChild(inp);
+          lab.appendChild(span);
+          list.appendChild(lab);
+        });
+      }
+      const fechas = uniqSorted(registros.map(function (r) { return r.fecha; }));
+      const hojas = uniqSorted(registros.map(function (r) { return r.hoja; }));
+      const estSet = {};
+      registros.forEach(function (r) {
+        estSet[normalizarEstado(r.estado)] = true;
+      });
+      const estados = Object.keys(estSet).sort();
+      llenarChecks("filtListFechas", fechas, null);
+      llenarChecks("filtListHojas", hojas, null);
+      llenarChecks("filtListEstados", estados, function (c) {
+        return etiquetaEstado(c) + " (" + c + ")";
+      });
+      actualizarTextosResumenFiltros();
+    }
+
+    function desmarcarTodosChecksLista(listId) {
+      const el = document.getElementById(listId);
+      if (!el) return;
+      el.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        cb.checked = false;
+      });
+    }
+
+    function limpiarFiltrosUI() {
+      document.getElementById("filtroTabla").value = "";
+      ["filtListFechas", "filtListHojas", "filtListEstados"].forEach(desmarcarTodosChecksLista);
+      document.getElementById("filtrosDinamicos").innerHTML = "";
+      actualizarTextosResumenFiltros();
+    }
+
+    function aplicarFiltrosYRenderTabla() {
+      const filas = obtenerFilasFiltradas();
+      const tb = document.querySelector("#tbl tbody");
+      tb.innerHTML = "";
+      filas.forEach(function (r) {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + escapeHtml(r.fecha || "") + "</td><td>" + escapeHtml(r.movil) + "</td><td>" + escapeHtml(r.estado) + "</td><td>" + escapeHtml(r.hoja) + "</td>";
+        tb.appendChild(tr);
+      });
+      const total = (datosActuales || []).length;
+      document.getElementById("tablaCount").textContent =
+        filas.length === total ? total + " filas" : filas.length + " de " + total + " filas (filtrado)";
+    }
+
+    function stampArchivo() {
+      const d = new Date();
+      const p = function (n) { return String(n).padStart(2, "0"); };
+      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "_" + p(d.getHours()) + p(d.getMinutes());
+    }
+
+    function exportarExcel() {
+      if (typeof XLSX === "undefined") {
+        mostrarError("No está disponible la librería para Excel. Comprueba la conexión a internet.");
+        return;
+      }
+      const filas = obtenerFilasFiltradas();
+      if (!filas.length) {
+        mostrarError("No hay filas para exportar con los filtros actuales.");
+        return;
+      }
+      const data = filas.map(function (r) {
+        return {
+          Fecha: r.fecha || "",
+          "Móvil": r.movil,
+          Estado: r.estado,
+          Hoja: r.hoja,
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Control");
+      XLSX.writeFile(wb, "control_limpieza_" + stampArchivo() + ".xlsx");
+    }
+
+    function exportarPdf() {
+      const filas = obtenerFilasFiltradas();
+      if (!filas.length) {
+        mostrarError("No hay filas para exportar con los filtros actuales.");
+        return;
+      }
+      const j = window.jspdf;
+      if (!j || !j.jsPDF) {
+        mostrarError("No se pudo cargar la librería PDF. Comprueba la conexión a internet.");
+        return;
+      }
+      const JsPDF = j.jsPDF;
+      const doc = new JsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      if (typeof doc.autoTable !== "function") {
+        mostrarError("No se cargó el complemento de tablas para PDF. Recarga la página con internet.");
+        return;
+      }
+      doc.setFontSize(12);
+      doc.text("Control de limpieza — móviles", 40, 36);
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text("Exportado: " + new Date().toLocaleString("es-AR") + " · " + filas.length + " fila(s)", 40, 52);
+      doc.setTextColor(0, 0, 0);
+      const body = filas.map(function (r) {
+        return [r.fecha || "", String(r.movil), String(r.estado), String(r.hoja)];
+      });
+      doc.autoTable({
+        startY: 62,
+        head: [["Fecha", "Móvil", "Estado", "Hoja"]],
+        body: body,
+        styles: { fontSize: 8, cellPadding: 4 },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255 },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: 40, right: 40 },
+      });
+      doc.save("control_limpieza_" + stampArchivo() + ".pdf");
+    }
+
+    function chartToPngDataUrl(chart) {
+      if (!chart || !chart.canvas) return null;
+      if (typeof chart.toBase64Image === "function") {
+        try {
+          return chart.toBase64Image("image/png", 1);
+        } catch (e1) {
+          /* continúa */
+        }
+      }
+      try {
+        return chart.canvas.toDataURL("image/png");
+      } catch (e2) {
+        return null;
+      }
+    }
+
+    function construirDatosResumen() {
+      const regs = datosActuales || [];
+      const porFecha = agregarPorFecha(regs);
+      const totales = totalesGlobales(regs);
+      const fechasOrden = Object.keys(porFecha).filter(function (k) {
+        return k !== "sin_fecha";
+      }).sort();
+      const categorias = Object.keys(totales).sort(function (a, b) {
+        const o = function (x) {
+          return ["L", "S", "MS"].indexOf(x) >= 0 ? 0 : 1;
+        };
+        if (o(a) !== o(b)) return o(a) - o(b);
+        return a.localeCompare(b);
+      });
+      return { porFecha: porFecha, totales: totales, fechasOrden: fechasOrden, categorias: categorias };
+    }
+
+    function appendResumenSheetsToWorkbook(wb) {
+      const m = construirDatosResumen();
+      const rowsTot = [["Categoría", "Cantidad"]];
+      m.categorias.forEach(function (c) {
+        rowsTot.push([etiquetaEstado(c) + " (" + c + ")", m.totales[c]]);
+      });
+      rowsTot.push(["Total registros", (datosActuales || []).length]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rowsTot), "Totales");
+      const head = ["Fecha"].concat(m.categorias.map(function (c) {
+        return etiquetaEstado(c);
+      }));
+      const dataRows = m.fechasOrden.map(function (f) {
+        return [f].concat(m.categorias.map(function (c) {
+          return (m.porFecha[f] && m.porFecha[f][c]) || 0;
+        }));
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head].concat(dataRows)), "Por_fecha");
+    }
+
+    function exportarExcelResumen() {
+      if (typeof XLSX === "undefined") {
+        mostrarError("No está disponible la librería para Excel.");
+        return;
+      }
+      if (!(datosActuales || []).length) {
+        mostrarError("Carga un archivo primero.");
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      appendResumenSheetsToWorkbook(wb);
+      XLSX.writeFile(wb, "control_resumen_tablas_" + stampArchivo() + ".xlsx");
+    }
+
+    function exportarExcelCompleto() {
+      if (typeof XLSX === "undefined") {
+        mostrarError("No está disponible la librería para Excel.");
+        return;
+      }
+      const filas = obtenerFilasFiltradas();
+      if (!filas.length) {
+        mostrarError("No hay filas en la tabla con los filtros actuales.");
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      appendResumenSheetsToWorkbook(wb);
+      const data = filas.map(function (r) {
+        return {
+          Fecha: r.fecha || "",
+          "Móvil": r.movil,
+          Estado: r.estado,
+          Hoja: r.hoja,
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "Detalle");
+      XLSX.writeFile(wb, "control_informe_completo_" + stampArchivo() + ".xlsx");
+    }
+
+    function exportarPdfResumen() {
+      const j = window.jspdf;
+      if (!j || !j.jsPDF) {
+        mostrarError("No se pudo cargar la librería PDF.");
+        return;
+      }
+      if (!(datosActuales || []).length || !chartBar || !chartPie) {
+        mostrarError("Carga un archivo y espera a que se dibujen los gráficos.");
+        return;
+      }
+      const barImg = chartToPngDataUrl(chartBar);
+      const pieImg = chartToPngDataUrl(chartPie);
+      if (!barImg || !pieImg) {
+        mostrarError("No se pudieron capturar los gráficos. Prueba de nuevo.");
+        return;
+      }
+      const JsPDF = j.jsPDF;
+      const doc = new JsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      if (typeof doc.autoTable !== "function") {
+        mostrarError("No se cargó el complemento de tablas para PDF.");
+        return;
+      }
+      const pw = doc.internal.pageSize.getWidth();
+      const ph = doc.internal.pageSize.getHeight();
+      let y = 36;
+      doc.setFontSize(14);
+      doc.text("Control de limpieza — resumen (gráficos)", 40, y);
+      y += 22;
+      doc.setFontSize(9);
+      doc.setTextColor(90, 100, 120);
+      doc.text("Generado: " + new Date().toLocaleString("es-AR"), 40, y);
+      y += 18;
+      doc.setTextColor(0, 0, 0);
+      const n = datosActuales.length;
+      const fc = (ultimoRenderMeta.fechasOrden && ultimoRenderMeta.fechasOrden.length) || 0;
+      const limp = datosActuales.filter(function (r) {
+        return normalizarEstado(r.estado) === "L";
+      }).length;
+      doc.text("Registros: " + n + "   ·   Fechas de control: " + fc + "   ·   Limpios (L): " + limp, 40, y);
+      y += 22;
+      const gap = 20;
+      const innerW = pw - 80;
+      const half = (innerW - gap) / 2;
+      const bw = chartBar.canvas.width;
+      const bh0 = chartBar.canvas.height;
+      const barDrawH = Math.min(220, Math.max(120, bh0 * (half / bw)));
+      const barDrawW = bw * (barDrawH / bh0);
+      const pw0 = chartPie.canvas.width;
+      const ph0 = chartPie.canvas.height;
+      const pieDrawH = Math.min(220, Math.max(120, ph0 * (half / pw0)));
+      const pieDrawW = pw0 * (pieDrawH / ph0);
+      const rowImgH = Math.max(barDrawH, pieDrawH);
+      doc.addImage(barImg, "PNG", 40, y, barDrawW, barDrawH);
+      doc.addImage(pieImg, "PNG", 40 + half + gap + (half - pieDrawW) / 2, y + (rowImgH - pieDrawH) / 2, pieDrawW, pieDrawH);
+      y += rowImgH + 22;
+      const m = construirDatosResumen();
+      const head = [["Fecha"].concat(m.categorias.map(function (c) {
+        return etiquetaEstado(c);
+      }))];
+      const body = m.fechasOrden.map(function (f) {
+        return [f].concat(m.categorias.map(function (c) {
+          return (m.porFecha[f] && m.porFecha[f][c]) || 0;
+        }));
+      });
+      doc.autoTable({
+        startY: y,
+        head: head,
+        body: body,
+        styles: { fontSize: 8, cellPadding: 3 },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255 },
+        margin: { left: 40, right: 40 },
+      });
+      y = doc.lastAutoTable.finalY + 16;
+      if (y < ph - 60) {
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.text("Los gráficos reflejan la vista actual del resumen (todos los datos cargados).", 40, y);
+      }
+      doc.save("control_resumen_graficos_" + stampArchivo() + ".pdf");
+    }
+
+    function anadirFilaFiltroDinamico() {
+      const wrap = document.getElementById("filtrosDinamicos");
+      const row = document.createElement("div");
+      row.className = "filt-row";
+      row.innerHTML =
+        "<select class=\"filt-col\" aria-label=\"Columna\">" +
+        "<option value=\"movil\">Móvil</option>" +
+        "<option value=\"estado\">Estado</option>" +
+        "<option value=\"fecha\">Fecha</option>" +
+        "<option value=\"hoja\">Hoja</option>" +
+        "</select>" +
+        "<select class=\"filt-op\" aria-label=\"Condición\">" +
+        "<option value=\"contiene\">Contiene</option>" +
+        "<option value=\"igual\">Es igual a</option>" +
+        "<option value=\"distinto\">No es / distinto</option>" +
+        "</select>" +
+        "<input class=\"filt-val\" type=\"text\" placeholder=\"Valor…\" aria-label=\"Valor del filtro\" />" +
+        "<button type=\"button\" class=\"btn-icon filt-quitar\" title=\"Quitar\">×</button>";
+      wrap.appendChild(row);
+    }
+
+    function cerrarModal() {
+      const ov = document.getElementById("modalOverlay");
+      ov.classList.add("hidden");
+      ov.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+
+    function abrirModalDetalle(titulo, subtitulo, filas) {
+      document.getElementById("modalTitle").textContent = titulo;
+      document.getElementById("modalMeta").textContent = subtitulo || (filas.length + " registro(s)");
+      const tb = document.getElementById("modalTblBody");
+      tb.innerHTML = "";
+      filas.forEach(function (r) {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + escapeHtml(r.fecha || "") + "</td><td>" + escapeHtml(r.movil) + "</td><td>" + escapeHtml(r.estado) + "</td><td>" + escapeHtml(r.hoja) + "</td>";
+        tb.appendChild(tr);
+      });
+      const ov = document.getElementById("modalOverlay");
+      ov.classList.remove("hidden");
+      ov.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+
+    function filasPorEstadoYCategoria(catCodigo) {
+      return datosActuales.filter(function (r) {
+        return normalizarEstado(r.estado) === catCodigo;
+      });
+    }
+
+    function filasPorEstadoYFecha(catCodigo, fechaIso) {
+      return datosActuales.filter(function (r) {
+        return normalizarEstado(r.estado) === catCodigo && (r.fecha || "") === fechaIso;
+      });
+    }
+
+    function leyendaClickEstado(chart, legendItem) {
+      const tipo = chart.config.type;
+      const cats = ultimoRenderMeta.categorias || [];
+      let cat = null;
+      if (tipo === "doughnut") {
+        const idx = legendItem.index != null ? legendItem.index : legendItem.datasetIndex;
+        cat = cats[idx];
+      } else if (tipo === "bar") {
+        const ds = legendItem.datasetIndex != null ? legendItem.datasetIndex : legendItem.index;
+        cat = cats[ds];
+      }
+      if (!cat) return;
+      const rows = filasPorEstadoYCategoria(cat);
+      abrirModalDetalle(etiquetaEstado(cat) + " (todas las fechas)", rows.length + " registro(s)", rows);
+    }
+
+    function render(registros) {
+      datosActuales = registros;
+      destruirGraficos();
+      const porFecha = agregarPorFecha(registros);
+      const totales = totalesGlobales(registros);
+      const fechasOrden = Object.keys(porFecha).filter((k) => k !== "sin_fecha").sort();
+      const categorias = Object.keys(totales).sort((a, b) => {
+        const o = (x) => (["L", "S", "MS"].includes(x) ? 0 : 1);
+        if (o(a) !== o(b)) return o(a) - o(b);
+        return a.localeCompare(b);
+      });
+      ultimoRenderMeta = { categorias: categorias, fechasOrden: fechasOrden };
+
+      const datasetsPorFecha = categorias.map((cat) => ({
+        label: etiquetaEstado(cat),
+        data: fechasOrden.map((f) => (porFecha[f] && porFecha[f][cat]) || 0),
+      }));
+      const pieLabels = categorias.map(etiquetaEstado);
+      const pieData = categorias.map((c) => totales[c]);
+      const iL = pieLabels.indexOf("Limpio");
+      const limpios = iL >= 0 ? pieData[iL] : 0;
+
+      document.getElementById("kpis").innerHTML =
+        "<button type=\"button\" class=\"kpi kpi-btn\" data-kpi=\"todos\"><small>Registros</small><span>" + registros.length + "</span></button>" +
+        "<button type=\"button\" class=\"kpi kpi-btn\" data-kpi=\"fechas\"><small>Fechas de control</small><span>" + fechasOrden.length + "</span></button>" +
+        "<button type=\"button\" class=\"kpi kpi-btn\" data-kpi=\"limpios\"><small>Limpios (L)</small><span>" + limpios + "</span></button>";
+
+      const leyendaOpts = {
+        position: "bottom",
+        labels: { color: "#475569", boxWidth: 12, usePointStyle: true },
+        onClick: function (e, legendItem, legend) {
+          e.stopPropagation();
+          leyendaClickEstado(legend.chart, legendItem);
+        },
+      };
+
+      chartBar = new Chart(document.getElementById("chartFechas"), {
+        type: "bar",
+        data: {
+          labels: fechasOrden,
+          datasets: datasetsPorFecha.map((ds, i) => ({
+            label: ds.label,
+            data: ds.data,
+            backgroundColor: colores[i % colores.length],
+            borderRadius: 4,
+          })),
+        },
+        options: {
+          responsive: true,
+          interaction: { mode: "nearest", intersect: true },
+          onHover: function (evt, els) {
+            evt.native.target.style.cursor = els && els.length ? "pointer" : "default";
+          },
+          onClick: function (evt, els) {
+            if (!els || !els.length) return;
+            const el = els[0];
+            const fechaIso = fechasOrden[el.index];
+            const cat = categorias[el.datasetIndex];
+            const rows = filasPorEstadoYFecha(cat, fechaIso);
+            if (!rows.length) return;
+            abrirModalDetalle(
+              etiquetaEstado(cat) + " · " + fechaIso,
+              rows.length + " móvil(es) en esa fecha",
+              rows
+            );
+          },
+          plugins: { legend: leyendaOpts },
+          scales: {
+            x: { stacked: true, ticks: { color: "#64748b" } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: "#64748b", stepSize: 1 } },
+          },
+        },
+      });
+
+      chartPie = new Chart(document.getElementById("chartPie"), {
+        type: "doughnut",
+        data: {
+          labels: pieLabels,
+          datasets: [{ data: pieData, backgroundColor: colores, borderWidth: 0 }],
+        },
+        options: {
+          responsive: true,
+          interaction: { mode: "nearest", intersect: true },
+          onHover: function (evt, els) {
+            evt.native.target.style.cursor = els && els.length ? "pointer" : "default";
+          },
+          onClick: function (evt, els) {
+            if (!els || !els.length) return;
+            const idx = els[0].index;
+            const cat = categorias[idx];
+            const rows = filasPorEstadoYCategoria(cat);
+            if (!rows.length) return;
+            abrirModalDetalle(etiquetaEstado(cat) + " (total)", rows.length + " registro(s)", rows);
+          },
+          plugins: { legend: leyendaOpts },
+        },
+      });
+
+      document.getElementById("filtroTabla").value = "";
+      document.getElementById("filtrosDinamicos").innerHTML = "";
+      poblarSelectoresFiltro(registros);
+      aplicarFiltrosYRenderTabla();
+    }
+
+    function setLoadedUI(name) {
+      document.getElementById("fileMeta").innerHTML = "<strong>" + escapeHtml(name) + "</strong>Datos cargados";
+      document.getElementById("btnClear").disabled = false;
+      document.getElementById("emptyResumen").classList.add("hidden");
+      document.getElementById("emptyTabla").classList.add("hidden");
+      document.getElementById("blockResumen").classList.remove("hidden");
+      document.getElementById("blockTabla").classList.remove("hidden");
+    }
+
+    function clearAll() {
+      cerrarModal();
+      datosActuales = [];
+      destruirGraficos();
+      document.getElementById("fx").value = "";
+      document.getElementById("fileMeta").innerHTML = "<strong>Sin archivo</strong>Archivo .xlsx del control";
+      document.getElementById("btnClear").disabled = true;
+      document.getElementById("emptyResumen").classList.remove("hidden");
+      document.getElementById("emptyTabla").classList.remove("hidden");
+      document.getElementById("blockResumen").classList.add("hidden");
+      document.getElementById("blockTabla").classList.add("hidden");
+      document.querySelector("#tbl tbody").innerHTML = "";
+      document.getElementById("tablaCount").textContent = "";
+      document.getElementById("filtroTabla").value = "";
+      document.getElementById("filtrosDinamicos").innerHTML = "";
+      ["filtListFechas", "filtListHojas", "filtListEstados"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = "";
+      });
+      actualizarTextosResumenFiltros();
+      ocultarError();
+      selectTab("resumen");
+    }
+
+    function mostrarError(msg) {
+      const el = document.getElementById("err");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    function ocultarError() {
+      document.getElementById("err").classList.add("hidden");
+    }
+
+    function selectTab(id) {
+      const map = { resumen: "tabResumen", tabla: "tabTabla", ayuda: "tabAyuda" };
+      const panels = { resumen: "panelResumen", tabla: "panelTabla", ayuda: "panelAyuda" };
+      Object.keys(map).forEach((k) => {
+        const sel = k === id;
+        document.getElementById(map[k]).setAttribute("aria-selected", sel);
+        document.getElementById(panels[k]).classList.toggle("active", sel);
+      });
+    }
+
+    function procesarArchivo(file) {
+      ocultarError();
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array", cellDates: true });
+          let todos = [];
+          wb.SheetNames.forEach((name) => {
+            const ws = wb.Sheets[name];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
+            todos = todos.concat(parseHoja(rows, name));
+          });
+          if (todos.length === 0) {
+            mostrarError("No se encontraron datos. Comprueba que el Excel sigue el formato de control (FECHA / MOVIL / ESTADO).");
+            return;
+          }
+          setLoadedUI(file.name);
+          render(todos);
+          selectTab("resumen");
+        } catch (err) {
+          mostrarError("No se pudo leer el archivo: " + (err && err.message ? err.message : String(err)));
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById("btnPick").addEventListener("click", function () {
+      document.getElementById("fx").click();
+    });
+    document.getElementById("btnClear").addEventListener("click", clearAll);
+    document.getElementById("fx").addEventListener("change", function (ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (f) procesarArchivo(f);
+    });
+
+    const dz = document.getElementById("dropZone");
+    ["dragenter", "dragover"].forEach((ev) => {
+      dz.addEventListener(ev, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      dz.addEventListener(ev, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove("dragover");
+      });
+    });
+    dz.addEventListener("drop", function (e) {
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      const ok = f.name.toLowerCase().endsWith(".xlsx");
+      if (!ok) {
+        mostrarError("Solo se admiten archivos .xlsx");
+        return;
+      }
+      procesarArchivo(f);
+    });
+
+    document.getElementById("tabResumen").addEventListener("click", function () { selectTab("resumen"); });
+    document.getElementById("tabTabla").addEventListener("click", function () { selectTab("tabla"); });
+    document.getElementById("tabAyuda").addEventListener("click", function () { selectTab("ayuda"); });
+
+    document.getElementById("filtroTabla").addEventListener("input", aplicarFiltrosYRenderTabla);
+    document.getElementById("filtGridCheckboxes").addEventListener("change", function (e) {
+      if (e.target.matches('input[type="checkbox"]')) {
+        actualizarTextosResumenFiltros();
+        aplicarFiltrosYRenderTabla();
+      }
+    });
+    document.getElementById("filtGridCheckboxes").addEventListener("click", function (e) {
+      const link = e.target.closest("[data-filt-check]");
+      if (!link) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const listId = link.getAttribute("data-list");
+      const mode = link.getAttribute("data-filt-check");
+      const list = document.getElementById(listId);
+      if (!list) return;
+      const marcar = mode === "all";
+      list.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        cb.checked = marcar;
+      });
+      actualizarTextosResumenFiltros();
+      aplicarFiltrosYRenderTabla();
+    });
+    document.querySelectorAll(".filt-dd-toggle").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const wrap = btn.closest(".filt-dd");
+        const abrir = !wrap.classList.contains("is-open");
+        document.querySelectorAll(".filt-dd.is-open").forEach(function (w) {
+          w.classList.remove("is-open");
+          const t = w.querySelector(".filt-dd-toggle");
+          if (t) t.setAttribute("aria-expanded", "false");
+        });
+        if (abrir) {
+          wrap.classList.add("is-open");
+          btn.setAttribute("aria-expanded", "true");
+        }
+      });
+    });
+    document.addEventListener("click", function (e) {
+      if (e.target.closest(".filt-dd.is-open .filt-dd-panel")) {
+        return;
+      }
+      document.querySelectorAll(".filt-dd.is-open").forEach(function (w) {
+        w.classList.remove("is-open");
+        const t = w.querySelector(".filt-dd-toggle");
+        if (t) t.setAttribute("aria-expanded", "false");
+      });
+    });
+    document.getElementById("btnResetFiltros").addEventListener("click", function () {
+      document.getElementById("filtroTabla").value = "";
+      ["filtListFechas", "filtListHojas", "filtListEstados"].forEach(desmarcarTodosChecksLista);
+      document.getElementById("filtrosDinamicos").innerHTML = "";
+      actualizarTextosResumenFiltros();
+      aplicarFiltrosYRenderTabla();
+    });
+    document.getElementById("btnAddFiltro").addEventListener("click", function () {
+      anadirFilaFiltroDinamico();
+      aplicarFiltrosYRenderTabla();
+    });
+    document.getElementById("filtrosDinamicos").addEventListener("click", function (ev) {
+      if (ev.target.closest(".filt-quitar")) {
+        const row = ev.target.closest(".filt-row");
+        if (row) row.remove();
+        aplicarFiltrosYRenderTabla();
+      }
+    });
+    document.getElementById("filtrosDinamicos").addEventListener("input", aplicarFiltrosYRenderTabla);
+    document.getElementById("filtrosDinamicos").addEventListener("change", aplicarFiltrosYRenderTabla);
+    document.getElementById("btnExportXlsx").addEventListener("click", function () {
+      ocultarError();
+      exportarExcel();
+    });
+    document.getElementById("btnExportXlsxCompleto").addEventListener("click", function () {
+      ocultarError();
+      exportarExcelCompleto();
+    });
+    document.getElementById("btnExportPdf").addEventListener("click", function () {
+      ocultarError();
+      exportarPdf();
+    });
+    document.getElementById("btnExportPdfResumen").addEventListener("click", function () {
+      ocultarError();
+      exportarPdfResumen();
+    });
+    document.getElementById("btnExportXlsxResumen").addEventListener("click", function () {
+      ocultarError();
+      exportarExcelResumen();
+    });
+
+    document.getElementById("blockResumen").addEventListener("click", function (ev) {
+      const btn = ev.target.closest("[data-kpi]");
+      if (!btn) return;
+      const k = btn.getAttribute("data-kpi");
+      const meta = ultimoRenderMeta;
+      if (k === "todos") {
+        abrirModalDetalle("Todos los registros", datosActuales.length + " móvil(es)", datosActuales.slice());
+      } else if (k === "fechas") {
+        const ordenados = datosActuales.slice().sort(function (a, b) {
+          return (a.fecha || "").localeCompare(b.fecha || "") || String(a.movil).localeCompare(String(b.movil));
+        });
+        const subt = (meta.fechasOrden && meta.fechasOrden.length
+          ? meta.fechasOrden.length + " días: " + meta.fechasOrden.join(", ")
+          : "Listado ordenado por fecha");
+        abrirModalDetalle("Controles por fecha", subt, ordenados);
+      } else if (k === "limpios") {
+        const rows = datosActuales.filter(function (r) {
+          return normalizarEstado(r.estado) === "L";
+        });
+        abrirModalDetalle("Limpios (L)", rows.length + " móvil(es)", rows);
+      }
+    });
+
+    document.getElementById("modalClose").addEventListener("click", cerrarModal);
+    document.getElementById("modalOverlay").addEventListener("click", function (e) {
+      if (e.target === this) cerrarModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      const ov = document.getElementById("modalOverlay");
+      if (!ov.classList.contains("hidden")) cerrarModal();
+    });
+
+    selectTab("resumen");
+  </script>
+</body>
+</html>

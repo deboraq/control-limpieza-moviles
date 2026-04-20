@@ -1,0 +1,18 @@
+# Excel con datos de trabajo (no subir a repos públicos). Para forzar un .xlsx de demo: git add -f archivo.xlsx
+*.xlsx
+
+# Salidas generadas por generar_dashboard.py
+informe_limpieza.html
+resumen_limpieza.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
