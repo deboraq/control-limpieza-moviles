@@ -1,5 +1,4 @@
-# Despliega el panel estático en GitHub Pages al hacer push a main.
-# Requisito (una sola vez en GitHub): Repo → Settings → Pages → Source: "GitHub Actions"
+# Despliega el panel en GitHub Pages (Source: GitHub Actions en Settings → Pages)
 name: Deploy GitHub Pages
 
 on:
@@ -18,26 +17,28 @@ concurrency:
 
 jobs:
   deploy:
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
       - name: Montar sitio estático
         run: |
+          set -e
           mkdir -p _site/docs
           cp ver_graficos_control.html _site/
           cp index.html _site/
           if [ -d docs ]; then cp -r docs/* _site/docs/; fi
-
-      - name: Configurar Pages
-        uses: actions/configure-pages@v4
+          ls -la _site
 
       - name: Subir artefacto
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
