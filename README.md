@@ -11,6 +11,8 @@ Panel web para cargar un libro Excel de control, ver **gráficos**, **filtrar** 
 | Archivo | Descripción |
 |--------|-------------|
 | **`ver_graficos_control.html`** | **Principal.** Abre este archivo en el navegador (o úsalo con GitHub Pages). No requiere instalación. |
+| **`index.html`** | Redirige al panel; sirve para que la URL corta de GitHub Pages abra el panel directamente. |
+| `.github/workflows/pages.yml` | Publica el sitio en GitHub Pages cuando haces `push` a `main`. |
 | `generar_dashboard.py` | Opcional. Si tienes Python, genera `informe_limpieza.html` y `resumen_limpieza.xlsx` desde el mismo Excel. |
 | `requirements.txt` | Dependencias Python solo si usas el script anterior. |
 | `docs/ejemplo-excel-esperado.md` | Cómo debe organizarse el Excel de control (solapas, columnas). |
@@ -30,16 +32,26 @@ No hace falta subir el Excel real del trabajo a GitHub: cada usuario abre el HTM
 
 ---
 
-## GitHub Pages (enlace web sin enviar el archivo)
+## GitHub Pages (enlace web)
 
-Si activas Pages en este repositorio, tendrás una URL pública para abrir el panel sin adjuntar el HTML por correo.
+El repositorio incluye un **workflow** que despliega el panel al hacer `push` a `main`.
 
-1. En GitHub: **Settings** → **Pages**.
-2. **Source:** Deploy from a branch → rama **`main`** y carpeta **`/ (root)`**.
-3. Tras unos minutos, la URL será algo como:  
-   `https://deboraq.github.io/control-limpieza-moviles/ver_graficos_control.html`
+### Activación única (en tu cuenta GitHub)
 
-*(Si GitHub muestra solo la raíz del sitio, entra a `/ver_graficos_control.html` o renombra el archivo a `index.html` en una rama futura.)*
+1. Entra al repo → **Settings** → **Pages** (menú izquierdo).
+2. En **Build and deployment** → **Source**, elige **GitHub Actions** (no “Deploy from a branch”).
+3. Guarda si hace falta. El primer `push` después de esto ejecutará el workflow.
+
+Si GitHub pide permisos para Actions: **Settings** → **Actions** → **General** → *Workflow permissions* → marca **Read and write** y guarda (solo si el despliegue falla por permisos).
+
+### URL del sitio
+
+Tras un despliegue correcto (pestaña **Actions** con ✓ verde):
+
+- **Inicio:** `https://deboraq.github.io/control-limpieza-moviles/` → redirige al panel.
+- **Directo:** `https://deboraq.github.io/control-limpieza-moviles/ver_graficos_control.html`
+
+*(Sustituye `deboraq` si tu usuario de GitHub es otro.)*
 
 ---
 
@@ -47,7 +59,8 @@ Si activas Pages en este repositorio, tendrás una URL pública para abrir el pa
 
 **Sí conviene incluir en el commit:**
 
-- `ver_graficos_control.html`
+- `ver_graficos_control.html`, `index.html`
+- `.github/workflows/pages.yml` (Pages)
 - `README.md` (este archivo)
 - `.gitignore`
 - `docs/ejemplo-excel-esperado.md`
